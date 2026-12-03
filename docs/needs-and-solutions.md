@@ -154,7 +154,7 @@ Tras la elección fundamentada de la Solución A, se define la descomposición m
 | **Sesiones y backend** | API en Laravel que valida solicitudes, gestiona las sesiones y coordina los módulos. | Muy alta | **Sí**; es la base necesaria para conectar y proteger el resto del sistema. |
 | **Manuales y búsqueda (RAG)** | Procesa PDFs y recupera fragmentos de reglas con el número de página para citarlos. | Muy alta | **Sí**; permite que el asistente responda basándose en los manuales del grupo. |
 | **Asistente de IA y Guardrails** | Combina la consulta con el contexto disponible y genera respuestas acotadas al rol y las reglas. | Muy alta | **Sí**, en una versión básica y fiable. |
-| **Conector Tabletop Simulator** | Script Lua que envía a la API eventos básicos del tablero, como las tiradas de dados. | Alta | **Sí, de forma mínima**; es un diferenciador central, aunque puede desarrollarse después del flujo básico de consulta. |
+| **Conector Tabletop Simulator** | Script Lua que envía a la API eventos básicos del tablero, como las tiradas de dados. | Muy alta | **Sí**; es el diferenciador central del MVP y se desarrolla primero, junto con el backend mínimo de sesiones que necesita. |
 | **Almacenamiento e historial** | Guarda usuarios, campañas, sesiones y eventos en una base de datos relacional. | Alta | **Sí, básico**; guardar sesiones y el contexto reciente. Los resúmenes y el historial avanzado pueden esperar. |
 | **Monetización (Stripe)** | Gestiona pagos, suscripciones y planes Freemium/Pro. | Baja | **No**; se puede validar primero el producto con acceso gratuito o gestión manual. |
 
@@ -243,70 +243,131 @@ El sistema se considera integrado cuando la interfaz web envía una consulta vin
 
 ### 6.1. Backlog de Epics y User Stories
 
-El backlog ágil se organiza en 6 Epics, cada una desglosada en User Stories concisas con sus criterios de aceptación. La columna **Plan recomendado (3 meses)** distingue las funcionalidades que conviene incluir en un MVP acotado de las que pueden posponerse. “MVP básico” indica que se implementaría solo la versión mínima necesaria.
+El backlog ágil se organiza en 6 Epics, ordenadas según su peso en el MVP: primero la integración con Tabletop Simulator, que es el diferenciador central del producto, y al final la gestión de cuentas y la monetización. Cada Epic se desglosa en User Stories con su estimación (de 1 a 5 puntos), sus criterios de aceptación y sus tareas. El equipo (4 desarrolladores) trabaja **una Epic cada vez**, sin pasar a la siguiente hasta cerrarla, y una Epic se considera completada solo cuando todas sus User Stories están cerradas.
 
-### Epic 1: Core Web y Gestión de Sesiones
+Para que la Epic 1 pueda desarrollarse la primera, incluye el backend mínimo que necesita (estructura del proyecto Laravel + React, sesiones de juego con token de vinculación y endpoint de eventos). El registro de usuarios, las campañas y la interfaz responsive final pasan a la Epic 5.
 
-| ID | User Story | Criterios de Aceptación | Plan recomendado (3 meses) |
-|:---:|---|---|---|
-| **US-01** | Como DM, quiero registrarme e iniciar sesión con email y contraseña, para gestionar mis campañas de forma segura. | El usuario se registra, inicia sesión y accede a su panel privado. | MVP |
-| **US-02** | Como DM, quiero crear campañas e iniciar sesiones activas, para vincular las notas y eventos a cada partida. | Permite crear campañas y abrir sesiones con un código o token. | MVP |
-| **US-03** | Como DM, quiero una interfaz responsive para pantalla secundaria, para consultar la web sin estorbar el tablero. | La interfaz se adapta y maneja cómodamente en pantalla secundaria. | Secundaria: pulir la adaptación a distintos tamaños de pantalla. |
+El backlog completo, con descripción, Definition of Done y tareas de cada User Story, está en el [Project de GitHub "GameMaster AI"](https://github.com/users/LastraMigue/projects/7).
+
+### Epic 1: Integración con Tabletop Simulator (TTS)
+
+| ID | User Story | Criterios de Aceptación | Puntos |
+|:---:|---|---|:---:|
+| **US-01** | Como DM, quiero crear una sesión de juego que genere un token de vinculación, para conectar mi mesa de Tabletop Simulator. | Se crea una sesión desde la web y se muestra un token único que se puede copiar. | 3 |
+| **US-02** | Como DM, quiero vincular Tabletop Simulator con mi sesión web con un token, para enlazar el tablero con la app. | Tras pegar el token en TTS, la web muestra la mesa como conectada. | 3 |
+| **US-03** | Como jugador, quiero que mis tiradas de dados en TTS se envíen solas a la web, para no tener que dictarlas. | Cada tirada de dados en el tablero se refleja en el feed de la sesión web. | 5 |
+| **US-04** | Como DM, quiero que la web siga activa si TTS se desconecta, para continuar la sesión manualmente. | Si el tablero se desconecta, la web sigue operativa y se pueden añadir tiradas a mano. | 3 |
 
 ### Epic 2: Gestión de PDFs y Búsqueda RAG
 
-| ID | User Story | Criterios de Aceptación | Plan recomendado (3 meses) |
-|:---:|---|---|---|
-| **US-04** | Como DM, quiero subir manuales y módulos en PDF, para que la IA disponga de las reglas de mi juego. | El usuario puede subir archivos PDF válidos a su campaña. | MVP |
-| **US-05** | Como sistema, quiero fragmentar e indexar los PDFs con número de página, para realizar búsquedas semánticas precisas. | El documento queda procesado e indexado con sus páginas. | MVP |
-| **US-06** | Como DM, quiero que las respuestas citen la página exacta del manual, para contrastar reglas oficiales al instante. | La respuesta indica el número de página de la regla consultada. | MVP |
+| ID | User Story | Criterios de Aceptación | Puntos |
+|:---:|---|---|:---:|
+| **US-05** | Como DM, quiero subir manuales y módulos en PDF, para que la IA disponga de las reglas de mi juego. | El usuario puede subir archivos PDF válidos a su sesión. | 3 |
+| **US-06** | Como sistema, quiero fragmentar e indexar los PDFs con número de página, para realizar búsquedas semánticas precisas. | El documento queda procesado e indexado con sus páginas. | 5 |
+| **US-07** | Como DM, quiero que las búsquedas citen la página exacta del manual, para contrastar reglas oficiales al instante. | El resultado indica el número de página de la regla encontrada. | 3 |
 
 ### Epic 3: Motor Narrativo y Guardrails de IA
 
-| ID | User Story | Criterios de Aceptación | Plan recomendado (3 meses) |
-|:---:|---|---|---|
-| **US-07** | Como grupo de rol, queremos que la IA actúe como un Dungeon Master, para recibir narraciones inmersivas. | La IA responde con tono de narrador literario y conciso. | MVP |
-| **US-08** | Como DM, quiero filtros (*Guardrails*) que impidan alucinar o salir de rol, para no romper la partida. | La IA rechaza temas ajenos a la partida y no inventa reglas. | MVP básico: limitar respuestas al rol y a la información recuperada. |
-| **US-09** | Como DM, quiero que la IA recuerde las tiradas y eventos recientes, para mantener coherencia narrativa. | La respuesta tiene en cuenta los últimos eventos de la mesa. | Secundaria: ampliar la memoria y coherencia entre eventos. |
+| ID | User Story | Criterios de Aceptación | Puntos |
+|:---:|---|---|:---:|
+| **US-08** | Como grupo de rol, queremos que la IA actúe como un Dungeon Master, para recibir narraciones inmersivas. | La IA responde con tono de narrador literario y conciso. | 5 |
+| **US-09** | Como DM, quiero filtros (*Guardrails*) que impidan alucinar o salir de rol, para no romper la partida. | La IA rechaza temas ajenos a la partida y no inventa reglas. | 3 |
+| **US-10** | Como DM, quiero que la IA recuerde las tiradas y eventos recientes, para mantener coherencia narrativa. | La respuesta tiene en cuenta los últimos eventos de la mesa. | 3 |
 
 ### Epic 4: Interacción por Voz Bilateral (STT & TTS)
 
-| ID | User Story | Criterios de Aceptación | Plan recomendado (3 meses) |
-|:---:|---|---|---|
-| **US-10** | Como DM o jugador, quiero hablar mediante *Push-to-Talk*, para consultar por voz sin recoger ruido ambiental. | Al mantener pulsado el botón se graba y transcribe la voz. | MVP básico: probar compatibilidad de reconocimiento de voz en el navegador elegido. |
-| **US-11** | Como grupo, queremos escuchar la respuesta narrada en voz alta, para una experiencia inmersiva manos libres. | La aplicación reproduce la respuesta en audio de forma clara. | MVP básico: reproducir la respuesta con una voz disponible. |
-| **US-12** | Como usuario, quiero un chat de texto alternativo, para continuar si falla el micrófono o altavoz. | Se pueden enviar preguntas y recibir respuestas por texto. | MVP: alternativa sencilla y respaldo para probar el flujo de IA. |
+| ID | User Story | Criterios de Aceptación | Puntos |
+|:---:|---|---|:---:|
+| **US-11** | Como usuario, quiero un chat de texto, para continuar si falla el micrófono o altavoz. | Se pueden enviar preguntas y recibir respuestas por texto. | 3 |
+| **US-12** | Como DM o jugador, quiero hablar mediante *Push-to-Talk*, para consultar por voz sin recoger ruido ambiental. | Al mantener pulsado el botón se graba y transcribe la voz. | 5 |
+| **US-13** | Como grupo, queremos escuchar la respuesta narrada en voz alta, para una experiencia inmersiva manos libres. | La aplicación reproduce la respuesta en audio de forma clara. | 3 |
 
-### Epic 5: Integración con Tabletop Simulator (TTS)
+### Epic 5: Core Web y Gestión de Cuentas
 
-| ID | User Story | Criterios de Aceptación | Plan recomendado (3 meses) |
-|:---:|---|---|---|
-| **US-13** | Como DM, quiero vincular Tabletop Simulator con mi sesión web con un token, para enlazar el tablero con la app. | La mesa virtual se enlaza con la sesión web mediante token. | MVP básico: vincular una mesa y una sesión. |
-| **US-14** | Como jugador, quiero que mis tiradas de dados en TTS se envíen solas a la web, para no tener que dictarlas. | Cada tirada de dados en el tablero se refleja en la web. | MVP básico: enviar y mostrar tiradas; limitarse inicialmente a este evento. |
-| **US-15** | Como DM, quiero que la web siga activa si TTS se desconecta, para continuar la sesión manualmente. | Si el tablero se desconecta, la web sigue operativa a mano. | MVP: conservar el uso manual aunque falle la integración. |
+| ID | User Story | Criterios de Aceptación | Puntos |
+|:---:|---|---|:---:|
+| **US-14** | Como DM, quiero registrarme e iniciar sesión con email y contraseña, para gestionar mis campañas de forma segura. | El usuario se registra, inicia sesión y accede a su panel privado. | 3 |
+| **US-15** | Como DM, quiero crear campañas e iniciar sesiones en ellas, para vincular manuales y eventos a cada partida. | Permite crear campañas y abrir sesiones dentro de ellas. | 5 |
+| **US-16** | Como DM, quiero una interfaz responsive para pantalla secundaria, para consultar la web sin estorbar el tablero. | La interfaz se adapta y maneja cómodamente en pantalla secundaria. | 3 |
 
 ### Epic 6: Pasarela de Pago y Suscripciones (Stripe)
 
-| ID | User Story | Criterios de Aceptación | Plan recomendado (3 meses) |
-|:---:|---|---|---|
-| **US-16** | Como usuario nuevo, quiero un Plan Gratuito básico, para probar la herramienta sin coste inicial. | Permite usar la herramienta con un límite de prompts por sesión. | MVP básico: ofrecer acceso gratuito para las pruebas; el límite puede ser manual. |
-| **US-17** | Como DM habitual, quiero suscribirme a un Plan Pro con Stripe, para desbloquear IA avanzada y PDFs grandes. | El pago con tarjeta procesa y activa las ventajas del Plan Pro. | Secundaria: posponer Stripe hasta validar el producto. |
-| **US-18** | Como suscriptor, quiero gestionar o cancelar mi plan, para tener control sobre mi facturación. | El usuario puede consultar el estado de su plan y cancelarlo. | Secundaria: depende de implementar suscripciones de pago. |
+| ID | User Story | Criterios de Aceptación | Puntos |
+|:---:|---|---|:---:|
+| **US-17** | Como usuario nuevo, quiero un Plan Gratuito básico, para probar la herramienta sin coste inicial. | Permite usar la herramienta con un límite de consultas por sesión. | 2 |
+| **US-18** | Como DM habitual, quiero suscribirme a un Plan Pro con Stripe, para desbloquear IA avanzada y PDFs grandes. | El pago con tarjeta procesa y activa las ventajas del Plan Pro. | 5 |
+| **US-19** | Como suscriptor, quiero gestionar o cancelar mi plan, para tener control sobre mi facturación. | El usuario puede consultar el estado de su plan y cancelarlo. | 3 |
 
 ### 6.2 Definitions of Done (Criterios globales de finalización)
 
-Mientras que los criterios de aceptación validan individualmente cada historia de usuario, la **Definition of Done (DoD)** establece las condiciones transversales y objetivas que deben cumplirse para dar por finalizada y plenamente operativa cada Epic:
+Mientras que los criterios de aceptación validan individualmente cada historia de usuario, la **Definition of Done (DoD)** establece las condiciones transversales y objetivas que deben cumplirse para dar por finalizada y plenamente operativa cada Epic. Además, una Epic solo se cierra cuando todas sus User Stories están cerradas.
 
 > **Criterio Transversal Global:** Todo desarrollo debe estar integrado en GitHub mediante Pull Request revisado y aprobado por pares, sin errores en consola ni en logs (`laravel.log`), con secretos protegidos en variables de entorno (`.env`) y pruebas manuales superadas.
 
 | Epic | Definition of Done (DoD) de la Epic / Módulo |
 |---|---|
-| **Epic 1: Core Web y Sesiones** | Flujo completo de registro y login operativo con tokens Sanctum, CRUD de campañas persistido en base de datos, y SPA responsive en modo oscuro validada en pantalla secundaria. |
-| **Epic 2: PDFs y Búsqueda RAG** | Carga y validación de manuales en PDF, pipeline de fragmentación e indexación vectorial con metadato exacto de página, y recuperación semántica de reglas verificada sin alucinaciones. |
+| **Epic 1: Integración TTS** | Sesiones de juego con token de vinculación, script Lua enviando webhooks HTTP (`onDiceRoll`) en menos de 1 s hacia Laravel, tiradas visibles en tiempo real en la web y tolerancia a fallos garantizada si el tablero se desconecta (registro manual de tiradas). |
+| **Epic 2: PDFs y Búsqueda RAG** | Carga y validación de manuales en PDF, pipeline de fragmentación e indexación vectorial con metadato exacto de página, y recuperación semántica de reglas verificada con un manual real. |
 | **Epic 3: Motor Narrativo e IA** | System Prompt de narrador de rol configurado, filtros Guardrails bloqueando preguntas ajenas a la partida, citas explícitas de manual/página e inyección de tiradas recientes en el contexto. |
-| **Epic 4: Voz Bilateral (STT/TTS)** | Captura por Push-to-Talk y transcripción limpia con Web Speech API, reproducción de narración en voz alta en tiempo real y fallback automático a modo texto ante fallos de audio. |
-| **Epic 5: Integración TTS** | Script Lua enviando webhooks HTTP (`onDiceRoll`) en menos de 1 s hacia Laravel, contexto actualizado en segundo plano y tolerancia a fallos garantizada si el tablero se desconecta. |
+| **Epic 4: Voz Bilateral (STT/TTS)** | Chat de texto operativo, captura por Push-to-Talk y transcripción con Web Speech API, reproducción de narración en voz alta y fallback automático a modo texto ante fallos de audio. |
+| **Epic 5: Core Web y Cuentas** | Registro y login operativos con tokens Sanctum, CRUD de campañas persistido en base de datos con sesiones y manuales privados de cada usuario, y SPA responsive en modo oscuro validada en pantalla secundaria. |
 | **Epic 6: Pasarela Stripe** | Cuotas del plan Free aplicadas, checkout de Stripe Sandbox procesando cobros y activando plan Pro vía webhook (`invoice.paid`), y portal de cliente para gestión de facturas y bajas. |
+
+### 6.3 Planificación de sprints y cronograma
+
+El desarrollo se divide en 5 sprints de dos semanas, del 7 de enero al 17 de marzo de 2027. Cada sprint se dedica a una sola Epic, salvo el último, que cierra la Epic 5 en su primera semana y la Epic 6 en la segunda. Los cuatro desarrolladores participan en todas las User Stories: cada US tiene cuatro tareas, una por persona, repartidas según su dificultad (*Easy*, *Medium*, *Hard*) para equilibrar la carga.
+
+**Ramas:** se trabaja con una rama por Epic, compartida por todo el equipo, y no con una rama por tarea o por User Story. La Epic 1 es la única con dos ramas: `feature/epic-1-setup`, para la estructura base del proyecto, que se fusiona pronto en `develop` para que todos partan de la misma base, y `feature/epic-1-tts-integration`. Las demás usan `feature/epic-2-pdf-rag`, `feature/epic-3-ai-narrator`, `feature/epic-4-voice`, `feature/epic-5-core-web` y `feature/epic-6-stripe`. Al terminar cada Epic, su rama se integra en `develop` mediante un Pull Request revisado por al menos un compañero.
+
+| Sprint | Fechas | Epic | Puntos |
+|---|---|---|:---:|
+| **Sprint 1** | 07/01/2027 – 20/01/2027 | Epic 1: Integración con Tabletop Simulator | 14 |
+| **Sprint 2** | 21/01/2027 – 03/02/2027 | Epic 2: Gestión de PDFs y Búsqueda RAG | 11 |
+| **Sprint 3** | 04/02/2027 – 17/02/2027 | Epic 3: Motor Narrativo y Guardrails de IA | 11 |
+| **Sprint 4** | 18/02/2027 – 03/03/2027 | Epic 4: Interacción por Voz Bilateral | 11 |
+| **Sprint 5** | 04/03/2027 – 17/03/2027 | Epic 5: Core Web y Cuentas · Epic 6: Stripe | 21 |
+
+```mermaid
+gantt
+    title GameMaster AI: cronograma de desarrollo
+    dateFormat YYYY-MM-DD
+    axisFormat %d/%m
+
+    section Sprint 1
+    Epic 1 · Integración TTS            :e1, 2027-01-07, 14d
+    US-01 Sesiones y token              :2027-01-07, 4d
+    US-02 Vinculación TTS               :2027-01-11, 3d
+    US-03 Tiradas automáticas           :2027-01-14, 5d
+    US-04 Tolerancia a desconexión      :2027-01-18, 3d
+
+    section Sprint 2
+    Epic 2 · PDFs y RAG                 :e2, after e1, 14d
+    US-05 Subida de PDFs                :2027-01-21, 4d
+    US-06 Fragmentación e indexación    :2027-01-25, 6d
+    US-07 Búsqueda con página           :2027-01-29, 6d
+
+    section Sprint 3
+    Epic 3 · Motor narrativo e IA       :e3, after e2, 14d
+    US-08 IA como Dungeon Master        :2027-02-04, 6d
+    US-09 Guardrails                    :2027-02-10, 4d
+    US-10 Memoria de eventos            :2027-02-13, 5d
+
+    section Sprint 4
+    Epic 4 · Voz bilateral              :e4, after e3, 14d
+    US-11 Chat de texto                 :2027-02-18, 4d
+    US-12 Push-to-Talk                  :2027-02-22, 6d
+    US-13 Respuesta narrada             :2027-02-27, 5d
+
+    section Sprint 5
+    Epic 5 · Core Web y cuentas         :e5, after e4, 7d
+    US-14 Registro y login              :2027-03-04, 3d
+    US-15 Campañas                      :2027-03-05, 4d
+    US-16 Interfaz responsive           :2027-03-08, 3d
+    Epic 6 · Stripe                     :e6, after e5, 7d
+    US-17 Plan gratuito                 :2027-03-11, 2d
+    US-18 Plan Pro con Stripe           :2027-03-12, 4d
+    US-19 Gestión de suscripción        :2027-03-15, 3d
+```
 
 ---
 
